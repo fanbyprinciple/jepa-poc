@@ -62,7 +62,7 @@ every hair, and you don't need to. You understood the picture.
 
 JEPA learns by playing that game millions of times:
 
-1. **Cover parts of a picture.** Four patches are hidden.
+1. **Cover parts of a picture.** Four rectangular blocks are hidden.
 2. **Guess what is underneath.** The network describes the *idea* of the hidden part, not its exact colours.
 3. **Check the guess.** A second network, which sees the whole picture, gives its own description.
 4. **Adjust and repeat.** The closer the two descriptions, the better. Over many pictures, the network
