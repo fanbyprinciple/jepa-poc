@@ -91,41 +91,9 @@ If training is interrupted, run the same command again to resume. To start over,
 <a name="architecture"></a>
 ## How it works
 
-```mermaid
-flowchart TD
-    cifar[("CIFAR-10 images")]
+![Architecture. train.py hides four blocks of each CIFAR-10 image. The context encoder sees the visible patches, the predictor guesses the hidden blocks, and the loss compares the guess with the target encoder's view of the whole image. evaluate.py scores the checkpoint, and app.py serves the results to the browser.](assets/architecture.png)
 
-    subgraph Training["train.py (GPU, no labels)"]
-        mask["Hide 4 blocks (masking.py)"]
-        context["Context encoder: visible patches only"]
-        predictor["Predictor: guesses the hidden blocks"]
-        target["Target encoder: whole image"]
-        loss["Loss: guess vs target"]
-    end
-
-    checkpoint[("runs/checkpoint.pt")]
-    evaluate["evaluate.py: trained vs untrained vs raw pixels"]
-    results[("runs/results.json + app_data.pt")]
-    app["app.py: FastAPI on 127.0.0.1:8110 (CPU)"]
-    browser["Browser page (static/index.html)"]
-
-    cifar --> mask
-    mask -->|visible patches| context
-    context --> predictor
-    predictor -->|predicted representations| loss
-    cifar -->|full image| target
-    target -->|true representations| loss
-    loss -->|gradients| context
-    loss -->|gradients| predictor
-    context -.->|slow moving average| target
-    target --> checkpoint
-    checkpoint --> evaluate
-    cifar --> evaluate
-    evaluate --> results
-    results --> app
-    cifar --> app
-    app <-->|JSON| browser
-```
+<sub>Diagram source: [architecture.mmd](assets/architecture.mmd) (Mermaid)</sub>
 
 - **Masking.** A 32×32 image becomes an 8×8 grid of patches. Four rectangular blocks are hidden. A test
   checks that changing hidden pixels cannot change a prediction.

@@ -1,0 +1,33 @@
+flowchart TD
+    cifar[("CIFAR-10 images")]
+
+    subgraph Training["train.py (GPU, no labels)"]
+        mask["Hide 4 blocks (masking.py)"]
+        context["Context encoder: visible patches only"]
+        predictor["Predictor: guesses the hidden blocks"]
+        target["Target encoder: whole image"]
+        loss["Loss: guess vs target"]
+    end
+
+    checkpoint[("runs/checkpoint.pt")]
+    evaluate["evaluate.py: trained vs untrained vs raw pixels"]
+    results[("runs/results.json + app_data.pt")]
+    app["app.py: FastAPI on 127.0.0.1:8110 (CPU)"]
+    browser["Browser page (static/index.html)"]
+
+    cifar --> mask
+    mask -->|visible patches| context
+    context --> predictor
+    predictor -->|predicted representations| loss
+    cifar -->|full image| target
+    target -->|true representations| loss
+    loss -->|gradients| context
+    loss -->|gradients| predictor
+    context -.->|slow moving average| target
+    target --> checkpoint
+    checkpoint --> evaluate
+    cifar --> evaluate
+    evaluate --> results
+    results --> app
+    cifar --> app
+    app <-->|JSON| browser
