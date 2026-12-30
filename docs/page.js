@@ -1,82 +1,6 @@
-<!DOCTYPE html>
-<!-- The app's only page. Served by app.py at http://127.0.0.1:8110. Uses no outside files. -->
-<html lang="en">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Does the JEPA work?</title>
-<style>
-  :root {
-    --page: #f5f6f4; --surface: #ffffff; --text: #1d2523; --quiet: #5c6865;
-    --line: #d5dbd8; --trained: #08705f; --untrained: #7b6a58;
-  }
-  @media (prefers-color-scheme: dark) {
-    :root {
-      --page: #141918; --surface: #1d2422; --text: #e8eeeb; --quiet: #a0ada9;
-      --line: #36413e; --trained: #55c7b0; --untrained: #c4ad95;
-    }
-  }
-  * { box-sizing: border-box; }
-  body { margin: 0; background: var(--page); color: var(--text); font: 16px/1.5 system-ui, sans-serif; }
-  main { max-width: 1080px; margin: 0 auto; padding: 32px 16px 64px; }
-  h1 { font-size: 1.9rem; line-height: 1.2; margin: 0 0 8px; }
-  h2 { font-size: 1.2rem; margin: 36px 0 8px; }
-  h3 { font-size: 1.05rem; margin: 0 0 12px; }
-  h4 { font-size: .95rem; margin: 20px 0 6px; }
-  p { max-width: 68ch; margin: 0 0 12px; }
-  .quiet { color: var(--quiet); }
-  .table-area { overflow-x: auto; }
-  table { border-collapse: collapse; width: 100%; font-variant-numeric: tabular-nums; }
-  th, td { text-align: left; padding: 8px 16px 8px 0; border-bottom: 1px solid var(--line); }
-  img { image-rendering: pixelated; display: block; width: 100%; border-radius: 4px; }
-  button { font: inherit; color: inherit; background: var(--surface); border: 1px solid var(--line); border-radius: 6px; cursor: pointer; }
-  button:hover { border-color: var(--trained); }
-  button:focus-visible, input:focus-visible { outline: 3px solid var(--trained); outline-offset: 2px; }
-  #samples { display: grid; grid-template-columns: repeat(auto-fill, minmax(72px, 1fr)); gap: 8px; }
-  #samples button { padding: 4px; }
-  .controls { display: flex; flex-wrap: wrap; gap: 16px; align-items: center; margin-top: 12px; }
-  .controls button { padding: 8px 14px; }
-  .pictures { display: flex; flex-wrap: wrap; gap: 24px; }
-  figure { margin: 0; width: 200px; }
-  figcaption { margin-top: 6px; font-size: .9rem; color: var(--quiet); }
-  .masked { position: relative; }
-  .patches { position: absolute; inset: 0; display: grid; }
-  .hidden { background: #59625f; }
-  .tested { background: #e0a126; }
-  .comparison { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 20px; margin-top: 24px; }
-  .model { background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: 18px; min-width: 0; }
-  .model.trained h3 { color: var(--trained); }
-  .model.untrained h3 { color: var(--untrained); }
-  .guess { display: grid; grid-template-columns: 90px 1fr 48px; gap: 8px; align-items: center; }
-  .bar { height: 10px; border-radius: 3px; }
-  .trained .bar { background: var(--trained); }
-  .untrained .bar { background: var(--untrained); }
-  .matches { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; font-size: .8rem; }
-</style>
-</head>
-<body>
-<main>
-  <h1>Does the JEPA work?</h1>
-  <p>This network learned from unlabelled pictures by hiding parts of each one and predicting what
-     the hidden parts <em>mean</em>, not their pixels. Here it runs beside an identical network
-     that was never trained.</p>
+// Draws the page. The answers come from backend.js, which has two versions (see index.html).
+import * as backend from "./backend.js";
 
-  <h2>Scores on 10,000 unseen images</h2>
-  <div class="table-area" id="scores">Loading scores…</div>
-
-  <h2>Try an image</h2>
-  <p class="quiet">Pick a test image or upload your own. It knows 10 kinds of thing: airplane,
-     automobile, bird, cat, deer, dog, frog, horse, ship and truck. Uploads are shrunk to 32×32.</p>
-  <div id="samples"></div>
-  <div class="controls">
-    <button id="shuffle" type="button">Show other images</button>
-    <label>Upload an image: <input id="upload" type="file" accept="image/*"></label>
-  </div>
-  <p id="status" role="status"></p>
-  <section id="output"></section>
-</main>
-
-<script>
 const MODEL_TITLES = { trained: "Trained JEPA", untrained: "Untrained copy" };
 let latestRequest = 0;
 
@@ -100,15 +24,8 @@ function formatPercent(value) {
   return (value * 100).toFixed(1) + "%";
 }
 
-async function fetchJson(address, options) {
-  const response = await fetch(address, options);
-  const reply = await response.json();
-  if (!response.ok) throw new Error(reply.detail || "The app could not answer.");
-  return reply;
-}
-
 async function showScores() {
-  const results = await fetchJson("/api/results");
+  const results = await backend.loadResults();
   const scores = results.scores;
   const rows = [
     ["Names the object (linear classifier)", "linear_probe_accuracy", "10%"],
@@ -132,12 +49,12 @@ async function showScores() {
 }
 
 async function showSamples() {
-  const samples = await fetchJson("/api/samples");
+  const samples = await backend.loadSamples();
   const buttons = samples.map((sample) => {
     const button = createElement("button");
     button.type = "button";
     button.append(createImage(sample.image, "Test image: " + sample.label));
-    button.addEventListener("click", () => analyse("/api/analyse/" + sample.index));
+    button.addEventListener("click", () => analyse(() => backend.analyseSample(sample.index, showStatus)));
     return button;
   });
   document.getElementById("samples").replaceChildren(...buttons);
@@ -208,35 +125,36 @@ function showReply(reply) {
   document.getElementById("output").replaceChildren(pictures, comparison);
 }
 
-async function analyse(address, options) {
+function showStatus(message) {
+  document.getElementById("status").textContent = message;
+}
+
+async function analyse(askBackend) {
   latestRequest += 1;
   const thisRequest = latestRequest;
-  const status = document.getElementById("status");
-  status.textContent = "Working…";
+  showStatus("Working…");
   try {
-    const reply = await fetchJson(address, options);
+    const reply = await askBackend();
     // Ignore a slow reply when another image has been chosen since
     if (thisRequest !== latestRequest) return;
     showReply(reply);
-    status.textContent = "";
+    showStatus("");
   } catch (error) {
-    if (thisRequest === latestRequest) status.textContent = error.message;
+    if (thisRequest === latestRequest) showStatus(error.message);
   }
 }
 
 function reportProblem(error) {
-  document.getElementById("status").textContent = error.message;
+  showStatus(error.message);
 }
 
+document.getElementById("backend-note").textContent = backend.NOTE;
 document.getElementById("shuffle").addEventListener("click", () => showSamples().catch(reportProblem));
 document.getElementById("upload").addEventListener("change", (event) => {
   const file = event.target.files[0];
-  if (file) analyse("/api/analyse", { method: "POST", body: file });
+  if (file) analyse(() => backend.analyseUpload(file, showStatus));
   // Clearing the field lets the same file be chosen again
   event.target.value = "";
 });
 showScores().catch(reportProblem);
 showSamples().catch(reportProblem);
-</script>
-</body>
-</html>

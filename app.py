@@ -2,6 +2,7 @@
 
 How to run:  .venv/bin/python app.py     then open http://127.0.0.1:8110
 Reads:       runs/app_data.pt, runs/results.json (made by evaluate.py) and data/ (CIFAR-10)
+Serves:      docs/ (the page, shared with the online demo) and static/server_backend.js
 Writes:      nothing. Uploaded images stay in memory and are discarded after the reply.
 
 Runs on the CPU, so it does not take GPU memory from other services.
@@ -16,6 +17,7 @@ import torch
 import uvicorn
 from fastapi import FastAPI, HTTPException, Request
 from fastapi.responses import FileResponse
+from fastapi.staticfiles import StaticFiles
 from PIL import Image, ImageOps
 from torch import nn
 from torch.nn import functional
@@ -132,9 +134,10 @@ test_images, test_labels, _ = load_cifar10(is_training_split=False)
 app = FastAPI(title="JEPA proof of concept")
 
 
-@app.get("/")
-def show_page():
-    return FileResponse(PROJECT_DIRECTORY / "static" / "index.html")
+@app.get("/backend.js")
+def show_server_backend():
+    """Give the shared page the version that asks this server, not the in-browser one."""
+    return FileResponse(PROJECT_DIRECTORY / "static" / "server_backend.js")
 
 
 @app.get("/api/results")
@@ -170,6 +173,11 @@ async def analyse_upload(request: Request):
         if len(contents) > LARGEST_UPLOAD_BYTES:
             raise HTTPException(413, "Please use an image smaller than 10 MB.")
     return analyse(read_uploaded_image(bytes(contents)))
+
+
+# The page itself is shared with the online demo. This must come after the routes above,
+# because the first match wins and this one matches everything.
+app.mount("/", StaticFiles(directory=PROJECT_DIRECTORY / "docs", html=True))
 
 
 if __name__ == "__main__":

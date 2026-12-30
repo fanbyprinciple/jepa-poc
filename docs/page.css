@@ -1,0 +1,47 @@
+/* Styles for the page. Used by both the online demo and the local app. */
+:root {
+  --page: #f5f6f4; --surface: #ffffff; --text: #1d2523; --quiet: #5c6865;
+  --line: #d5dbd8; --trained: #08705f; --untrained: #7b6a58;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --page: #141918; --surface: #1d2422; --text: #e8eeeb; --quiet: #a0ada9;
+    --line: #36413e; --trained: #55c7b0; --untrained: #c4ad95;
+  }
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--page); color: var(--text); font: 16px/1.5 system-ui, sans-serif; }
+main { max-width: 1080px; margin: 0 auto; padding: 32px 16px 64px; }
+h1 { font-size: 1.9rem; line-height: 1.2; margin: 0 0 8px; }
+h2 { font-size: 1.2rem; margin: 36px 0 8px; }
+h3 { font-size: 1.05rem; margin: 0 0 12px; }
+h4 { font-size: .95rem; margin: 20px 0 6px; }
+p { max-width: 68ch; margin: 0 0 12px; }
+.quiet { color: var(--quiet); }
+.table-area { overflow-x: auto; }
+table { border-collapse: collapse; width: 100%; font-variant-numeric: tabular-nums; }
+th, td { text-align: left; padding: 8px 16px 8px 0; border-bottom: 1px solid var(--line); }
+img { image-rendering: pixelated; display: block; width: 100%; border-radius: 4px; }
+button { font: inherit; color: inherit; background: var(--surface); border: 1px solid var(--line); border-radius: 6px; cursor: pointer; }
+button:hover { border-color: var(--trained); }
+button:focus-visible, input:focus-visible { outline: 3px solid var(--trained); outline-offset: 2px; }
+#samples { display: grid; grid-template-columns: repeat(auto-fill, minmax(72px, 1fr)); gap: 8px; }
+#samples button { padding: 4px; }
+.controls { display: flex; flex-wrap: wrap; gap: 16px; align-items: center; margin-top: 12px; }
+.controls button { padding: 8px 14px; }
+.pictures { display: flex; flex-wrap: wrap; gap: 24px; }
+figure { margin: 0; width: 200px; }
+figcaption { margin-top: 6px; font-size: .9rem; color: var(--quiet); }
+.masked { position: relative; }
+.patches { position: absolute; inset: 0; display: grid; }
+.hidden { background: #59625f; }
+.tested { background: #e0a126; }
+.comparison { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 20px; margin-top: 24px; }
+.model { background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: 18px; min-width: 0; }
+.model.trained h3 { color: var(--trained); }
+.model.untrained h3 { color: var(--untrained); }
+.guess { display: grid; grid-template-columns: 90px 1fr 48px; gap: 8px; align-items: center; }
+.bar { height: 10px; border-radius: 3px; }
+.trained .bar { background: var(--trained); }
+.untrained .bar { background: var(--untrained); }
+.matches { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; font-size: .8rem; }

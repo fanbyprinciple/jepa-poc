@@ -4,16 +4,18 @@
 
 **A small image JEPA that learns to see without labels, and a web app that checks whether it really did.**
 
+**[Try it in your browser](https://fanbyprinciple.github.io/jepa-poc/)** ·
 [Demo](#demo) ·
 [Results](#results) ·
-[Quick start](#quick-start) ·
 [How it works](#how-it-works) ·
+[Quick start](#quick-start) ·
 [Limitations](#limitations)
 
 ![Python 3.11](https://img.shields.io/badge/python-3.11-3776ab?logo=python&logoColor=white)
 ![PyTorch 2.14](https://img.shields.io/badge/PyTorch-2.14-ee4c2c?logo=pytorch&logoColor=white)
 ![FastAPI](https://img.shields.io/badge/app-FastAPI-009688?logo=fastapi&logoColor=white)
 ![CIFAR-10 linear probe 72.6%](https://img.shields.io/badge/CIFAR--10%20linear%20probe-72.6%25-08705f)
+![License: MIT](https://img.shields.io/badge/license-MIT-blue)
 
 </div>
 
@@ -30,7 +32,8 @@ did equally well, the training would have achieved nothing.
 - **Test any image.** Pick one the model has never seen, or upload your own.
 - **See what was hidden.** The page shows the masked image and the block the model must identify.
 - **Compare fairly.** Class guesses, similar images and the hidden-block test, trained and untrained side by side.
-- **Runs locally.** The app uses the CPU, and uploads never leave your computer.
+- **Runs on your device.** The [online demo](https://fanbyprinciple.github.io/jepa-poc/) runs the models inside your browser, and the local app
+  uses your CPU. Either way, uploads never leave your computer.
 
 ## Demo
 
@@ -51,11 +54,35 @@ Scores on the 10,000 CIFAR-10 test images, which were not used in training:
 
 One run of 100 epochs, about 33 minutes on one RTX 3090.
 
+## How it works
+
+Imagine a photo of a dog with a sticky note covering its legs. You can't see the legs, but you know
+roughly what is under the note: legs, probably standing on grass. You don't know the exact position of
+every hair, and you don't need to. You understood the picture.
+
+JEPA learns by playing that game millions of times:
+
+1. **Cover parts of a picture.** Four patches are hidden.
+2. **Guess what is underneath.** The network describes the *idea* of the hidden part, not its exact colours.
+3. **Check the guess.** A second network, which sees the whole picture, gives its own description.
+4. **Adjust and repeat.** The closer the two descriptions, the better. Over many pictures, the network
+   has to learn what things look like and which parts belong together.
+
+Nobody tells it "this is a dog" while it learns. Afterwards, a very simple classifier is shown labelled
+examples and learns to read the network's descriptions. If that works well, the descriptions must contain
+something meaningful.
+
+**How do we know it really learned?** The same test is given to an identical network that skipped the
+training. It names 43.6% of the images correctly, and the trained one names 72.6%. The difference is what
+the guessing game taught it.
+
 <a name="how-to-run"></a>
 ## Quick start
 
-You need Linux, an NVIDIA GPU with about 10 GB of free memory for training, and
-[uv](https://docs.astral.sh/uv/).
+To just try it, open the [online demo](https://fanbyprinciple.github.io/jepa-poc/). The steps below run it on your own computer.
+
+You need Linux and [uv](https://docs.astral.sh/uv/). Training also needs an NVIDIA GPU with about 10 GB of
+free memory. CIFAR-10 (170 MB) downloads by itself.
 
 **1. Install**
 
@@ -66,7 +93,15 @@ uv venv --python 3.11 .venv
 UV_HTTP_TIMEOUT=900 uv pip install --index-strategy unsafe-best-match -p .venv/bin/python -r requirements.txt
 ```
 
-**2. Train and score.** Trained weights are not in this repository. CIFAR-10 (170 MB) downloads by itself.
+**2. Get the trained model.** Either download it (264 MB), with no GPU needed:
+
+```sh
+mkdir -p runs
+curl -L -o runs/app_data.pt https://github.com/fanbyprinciple/jepa-poc/releases/download/v1.0.0/app_data.pt
+curl -L -o runs/results.json https://github.com/fanbyprinciple/jepa-poc/releases/download/v1.0.0/results.json
+```
+
+or train and score it yourself:
 
 ```sh
 .venv/bin/python train.py --epochs 100
@@ -82,6 +117,14 @@ If training is interrupted, run the same command again to resume. To start over,
 .venv/bin/python app.py
 ```
 
+**Rebuild the online demo** after training a new model:
+
+```sh
+.venv/bin/python export_web.py
+.venv/bin/python check_web.py trained
+.venv/bin/python check_web.py untrained
+```
+
 **Run the tests**
 
 ```sh
@@ -89,7 +132,7 @@ If training is interrupted, run the same command again to resume. To start over,
 ```
 
 <a name="architecture"></a>
-## How it works
+## Technical details
 
 ![Architecture. train.py hides four blocks of each CIFAR-10 image. The context encoder sees the visible patches, the predictor guesses the hidden blocks, and the loss compares the guess with the target encoder's view of the whole image. evaluate.py scores the checkpoint, and app.py serves the results to the browser.](assets/architecture.png)
 
@@ -104,6 +147,9 @@ If training is interrupted, run the same command again to resume. To start over,
   training log records feature spread, which would fall to about 0 in a collapse. It ended at 0.81.
 - **The loss is a poor progress signal.** It rose from 0.10 to 0.14 between epochs 10 and 100, while
   nearest-neighbour accuracy on held-out images rose from 45% to 68%.
+- **In the browser.** `export_web.py` converts both models to ONNX with 8-bit weights, and ONNX Runtime
+  runs them with WebAssembly. On 1,000 test images, the small models scored within 0.1 points of the
+  originals. The browser searches 2,000 training images for similar ones, not all 50,000.
 <!-- explain-full:end -->
 
 ## Project structure
@@ -117,7 +163,10 @@ jepa/
 train.py         trains without labels, saves checkpoints
 evaluate.py      compares trained, untrained and raw pixels
 app.py           the local web app
-static/          the app's page
+export_web.py    converts the models for the browser
+check_web.py     compares the browser models with the originals
+docs/            the page and the online demo (GitHub Pages)
+static/          connects the page to app.py when run locally
 tests/           checks for leaks, masks and gradients
 ```
 
@@ -135,3 +184,8 @@ tests/           checks for leaks, masks and gradients
 - Assran et al., [Self-Supervised Learning from Images with a Joint-Embedding Predictive Architecture](https://arxiv.org/abs/2301.08243) (I-JEPA), 2023. This is a small independent implementation of the idea, not the authors' code.
 - LeCun, [A Path Towards Autonomous Machine Intelligence](https://openreview.net/forum?id=BZ5a1r-kVsf), 2022.
 - Krizhevsky, [CIFAR-10](https://www.cs.toronto.edu/~kriz/cifar.html), 2009.
+
+## License
+
+[MIT](LICENSE). The demo includes [ONNX Runtime Web](https://github.com/microsoft/onnxruntime), also under
+the [MIT license](docs/vendor/LICENSE-onnxruntime.txt).

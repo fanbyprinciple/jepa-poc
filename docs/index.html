@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<!-- The page for both versions of the app. It uses no files from other websites.
+     Online demo: GitHub Pages serves this folder, and backend.js runs the models in the browser.
+     Local app:   app.py serves this folder, but swaps backend.js for static/server_backend.js. -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Does the JEPA work?</title>
+<link rel="stylesheet" href="page.css">
+</head>
+<body>
+<main>
+  <h1>Does the JEPA work?</h1>
+  <p>This network learned from unlabelled pictures by hiding parts of each one and predicting what
+     the hidden parts <em>mean</em>, not their pixels. Here it runs beside an identical network
+     that was never trained. <a href="https://github.com/fanbyprinciple/jepa-poc">Code and
+     explanation on GitHub</a></p>
+
+  <h2>Scores on 10,000 unseen images</h2>
+  <div class="table-area" id="scores">Loading scores…</div>
+
+  <h2>Try an image</h2>
+  <p class="quiet">Pick a test image or upload your own. It knows 10 kinds of thing: airplane,
+     automobile, bird, cat, deer, dog, frog, horse, ship and truck. Uploads are shrunk to 32×32.</p>
+  <p class="quiet" id="backend-note"></p>
+  <div id="samples"></div>
+  <div class="controls">
+    <button id="shuffle" type="button">Show other images</button>
+    <label>Upload an image: <input id="upload" type="file" accept="image/*"></label>
+  </div>
+  <p id="status" role="status"></p>
+  <section id="output"></section>
+</main>
+
+<script type="module" src="page.js"></script>
+</body>
+</html>
